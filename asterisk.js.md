@@ -2,16 +2,16 @@
 <p>The official bot SDK for <a href="https://asterisk.authsrng.xyz">asterisk</a>. Build bots that can read messages, respond to commands, manage nodes, and more.</p>
 <hr>
 <h2>installation</h2>
-<pre><code class="language-bash">npm install asterisk.js
+<pre><code class="language-bash">npm install @auth1ery/asterisk.js
 </code></pre>
 <hr>
 <h2>quick start</h2>
-<pre><code class="language-javascript">const { AsteriskClient } = require('asterisk.js');
+<pre><code class="language-javascript">const { AsteriskClient } = require('@auth1ery/asterisk.js');
 
 const client = new AsteriskClient({ token: 'your-bot-token' });
 
 client.on('ready', () =&gt; {
-  console.log(`Logged in as ${client.user.username}`);
+  console.log(`logged in as ${client.user.username}`);
 });
 
 client.on('message', msg =&gt; {
@@ -20,6 +20,59 @@ client.on('message', msg =&gt; {
 
 client.login();
 </code></pre>
+<hr>
+<h2>getting a bot token</h2>
+<p>Asterisk doesn't have a bot dashboard yet, so you get your token via the browser console for now.</p>
+<p><strong>1.</strong> Log into <a href="https://asterisk.authsrng.xyz">asterisk</a> in your browser.</p>
+<p><strong>2.</strong> Open the browser console (<code>F12</code> → Console tab).</p>
+<p><strong>3.</strong> Paste this and press Enter:</p>
+<pre><code class="language-javascript">fetch('https://api.authsrng.xyz/api/bot/token', {
+  method: 'POST',
+  headers: { Authorization: 'Bearer ' + localStorage.getItem('asterisk_token') }
+}).then(r =&gt; r.json()).then(console.log)
+</code></pre>
+<p><strong>4.</strong> You'll see something like:</p>
+<pre><code class="language-json">{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "username": "yourname.bot",
+  "color": "hsl(240,60%,65%)"
+}
+</code></pre>
+<p><strong>5.</strong> Copy the <code>token</code> value — that's your bot token.</p>
+<blockquote>
+<p><strong>Keep it secret.</strong> Anyone with your token can control your bot. Never commit it to git or share it publicly. Store it in a <code>.env</code> file.</p>
+</blockquote>
+<hr>
+<h2>setting up a bot project</h2>
+<pre><code class="language-bash">mkdir my-bot
+cd my-bot
+npm init -y
+npm install @auth1ery/asterisk.js dotenv
+</code></pre>
+<p>Create a <code>.env</code> file:</p>
+<pre><code>BOT_TOKEN=paste-your-token-here
+</code></pre>
+<p>Create <code>bot.js</code>:</p>
+<pre><code class="language-javascript">require('dotenv').config();
+const { AsteriskClient, Command } = require('@auth1ery/asterisk.js');
+
+const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
+
+client.on('ready', user =&gt; {
+  console.log(`logged in as ${user.username}`);
+});
+
+client.addCommand(new Command({
+  name: 'ping',
+  execute(msg) { msg.reply('pong!'); }
+}));
+
+client.login();
+</code></pre>
+<p>Run it:</p>
+<pre><code class="language-bash">node bot.js
+</code></pre>
+<p>Go to asterisk, type <code>!ping</code> in any channel — your bot should reply.</p>
 <hr>
 <h2>AsteriskClient</h2>
 <h3>constructor</h3>
@@ -36,7 +89,12 @@ autoReconnect | boolean |   | reconnect on disconnect (default: true)
 <hr>
 <h2>examples</h2>
 <h3>welcome bot</h3>
-<pre><code class="language-javascript">const client = new AsteriskClient({ token: process.env.BOT_TOKEN });
+<pre><code class="language-javascript">require('dotenv').config();
+const { AsteriskClient } = require('@auth1ery/asterisk.js');
+
+const client = new AsteriskClient({ token: process.env.BOT_TOKEN });
+
+client.on('ready', () =&gt; console.log('welcome bot online'));
 
 client.on('userJoin', ({ username }) =&gt; {
   client.send('global', `hey ${username}, welcome to asterisk! 👋`);
@@ -46,15 +104,17 @@ client.login();
 </code></pre>
 <hr>
 <h3>moderation bot</h3>
-<pre><code class="language-javascript">const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
+<pre><code class="language-javascript">require('dotenv').config();
+const { AsteriskClient, Command } = require('@auth1ery/asterisk.js');
 
+const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
 const BANNED_WORDS = ['badword1', 'badword2'];
 const NODE_ID = 'your-node-id';
 
 client.on('nodeMessage', msg =&gt; {
   if (BANNED_WORDS.some(w =&gt; msg.text.toLowerCase().includes(w))) {
     client.deleteMessage(NODE_ID, msg.id);
-    client.sendToNode(NODE_ID, msg.channel, `⚠️ message removed.`);
+    client.sendToNode(NODE_ID, msg.channel, '⚠️ message removed.');
   }
 });
 
@@ -71,7 +131,10 @@ client.login();
 </code></pre>
 <hr>
 <h3>poll bot</h3>
-<pre><code class="language-javascript">const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
+<pre><code class="language-javascript">require('dotenv').config();
+const { AsteriskClient, Command } = require('@auth1ery/asterisk.js');
+
+const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
 
 client.addCommand(new Command({
   name: 'poll',
@@ -87,26 +150,15 @@ client.addCommand(new Command({
 client.login();
 </code></pre>
 <hr>
-<h2>bot tokens</h2>
-<p>To create a bot account, go to your asterisk settings and navigate to <strong>Developer → Bot Tokens</strong>. Generate a token and keep it secret — treat it like a password.</p>
-<p>Store tokens in environment variables, never hardcode them:</p>
-<pre><code class="language-javascript">// .env
-BOT_TOKEN=your-token-here
-
-// bot.js
-require('dotenv').config();
-const client = new AsteriskClient({ token: process.env.BOT_TOKEN });
-</code></pre>
-<hr>
 <h2>rate limits</h2>
-<p>Bots share the same rate limit as regular users: <strong>20 messages per minute</strong> per account. Plan your bot accordingly — if it needs to respond to many events, consider queuing messages.</p>
+<p>Bots share the same rate limit as regular users: <strong>20 messages per minute</strong>. If your bot needs to handle bursts of messages, consider queuing replies with a small delay between them.</p>
 <hr>
 <h2>notes</h2>
 <ul>
 <li>bots appear with a <code>[BOT]</code> badge in the user list</li>
-<li>bots can only send DMs to users they are friends with</li>
-<li>bots cannot own more than 2 nodes (same as regular users)</li>
-<li>the asterisk.js package and bot token system requires asterisk backend v2.0+</li>
+<li>each asterisk account can have one bot (<code>yourname.bot</code>)</li>
+<li>bots can only DM users they are friends with</li>
+<li>bots cannot own more than 2 nodes (same limit as regular users)</li>
 </ul></body></html># asterisk.js
 
 The official bot SDK for [[asterisk](https://asterisk.authsrng.xyz/)](https://asterisk.authsrng.xyz). Build bots that can read messages, respond to commands, manage nodes, and more.
@@ -116,7 +168,7 @@ The official bot SDK for [[asterisk](https://asterisk.authsrng.xyz/)](https://as
 ## installation
 
 ```bash
-npm install asterisk.js
+npm install @auth1ery/asterisk.js
 ```
 
 ---
@@ -124,12 +176,12 @@ npm install asterisk.js
 ## quick start
 
 ```javascript
-const { AsteriskClient } = require('asterisk.js');
+const { AsteriskClient } = require('@auth1ery/asterisk.js');
 
 const client = new AsteriskClient({ token: 'your-bot-token' });
 
 client.on('ready', () => {
-  console.log(`Logged in as ${client.user.username}`);
+  console.log(`logged in as ${client.user.username}`);
 });
 
 client.on('message', msg => {
@@ -138,6 +190,84 @@ client.on('message', msg => {
 
 client.login();
 ```
+
+---
+
+## getting a bot token
+
+Asterisk doesn't have a bot dashboard yet, so you get your token via the browser console for now.
+
+**1.** Log into [[asterisk](https://asterisk.authsrng.xyz/)](https://asterisk.authsrng.xyz) in your browser.
+
+**2.** Open the browser console (`F12` → Console tab).
+
+**3.** Paste this and press Enter:
+
+```javascript
+fetch('https://api.authsrng.xyz/api/bot/token', {
+  method: 'POST',
+  headers: { Authorization: 'Bearer ' + localStorage.getItem('asterisk_token') }
+}).then(r => r.json()).then(console.log)
+```
+
+**4.** You'll see something like:
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "username": "yourname.bot",
+  "color": "hsl(240,60%,65%)"
+}
+```
+
+**5.** Copy the `token` value — that's your bot token.
+
+> **Keep it secret.** Anyone with your token can control your bot. Never commit it to git or share it publicly. Store it in a `.env` file.
+
+---
+
+## setting up a bot project
+
+```bash
+mkdir my-bot
+cd my-bot
+npm init -y
+npm install @auth1ery/asterisk.js dotenv
+```
+
+Create a `.env` file:
+
+```
+BOT_TOKEN=paste-your-token-here
+```
+
+Create `bot.js`:
+
+```javascript
+require('dotenv').config();
+const { AsteriskClient, Command } = require('@auth1ery/asterisk.js');
+
+const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
+
+client.on('ready', user => {
+  console.log(`logged in as ${user.username}`);
+});
+
+client.addCommand(new Command({
+  name: 'ping',
+  execute(msg) { msg.reply('pong!'); }
+}));
+
+client.login();
+```
+
+Run it:
+
+```bash
+node bot.js
+```
+
+Go to asterisk, type `!ping` in any channel — your bot should reply.
 
 ---
 
@@ -252,10 +382,29 @@ Returns:
 Sets the bot's status.
 
 ```javascript
-client.setStatus('online');   // green
-client.setStatus('away');     // yellow
-client.setStatus('busy');     // red
+client.setStatus('online');    // green
+client.setStatus('away');      // yellow
+client.setStatus('busy');      // red
 client.setStatus('invisible'); // hidden
+```
+
+---
+
+#### `client.getOnlineUsers()`
+Returns the current online user list.
+
+```javascript
+const users = client.getOnlineUsers();
+console.log(users.map(u => u.username));
+```
+
+---
+
+#### `client.destroy()`
+Disconnects the bot and disables auto-reconnect.
+
+```javascript
+client.destroy();
 ```
 
 ---
@@ -270,8 +419,8 @@ Register events with `client.on(event, handler)`.
 Fired when the bot connects and is ready.
 
 ```javascript
-client.on('ready', () => {
-  console.log('bot is online');
+client.on('ready', user => {
+  console.log(`online as ${user.username}`);
 });
 ```
 
@@ -307,7 +456,7 @@ Fired when the bot receives a direct message.
 
 ```javascript
 client.on('dm', msg => {
-  console.log(`DM from ${msg.from}: ${msg.text}`);
+  console.log(`dm from ${msg.from}: ${msg.text}`);
   msg.reply('got your message!');
 });
 ```
@@ -347,6 +496,17 @@ client.on('userLeave', ({ username }) => {
 
 ---
 
+#### `rateLimited`
+Fired when the bot hits the rate limit.
+
+```javascript
+client.on('rateLimited', ({ reset }) => {
+  console.log(`rate limited, resets at ${new Date(reset).toISOString()}`);
+});
+```
+
+---
+
 #### `disconnect`
 Fired when the bot disconnects.
 
@@ -358,14 +518,25 @@ client.on('disconnect', () => {
 
 ---
 
-## commands
-
-asterisk.js has a built-in command handler for convenience.
+#### `error`
+Fired on errors (command crashes, API failures, etc).
 
 ```javascript
-const { AsteriskClient, Command } = require('asterisk.js');
+client.on('error', err => {
+  console.error('error:', err.message);
+});
+```
 
-const client = new AsteriskClient({ token: 'your-bot-token', prefix: '!' });
+---
+
+## commands
+
+asterisk.js has a built-in command handler.
+
+```javascript
+const { AsteriskClient, Command } = require('@auth1ery/asterisk.js');
+
+const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
 
 client.addCommand(new Command({
   name: 'ping',
@@ -392,8 +563,8 @@ client.login();
 |---|---|---|
 | `name` | string | command name (without prefix) |
 | `description` | string | short description |
-| `aliases` | string[] | alternate names |
-| `execute(msg, args)` | function | handler, `args` is `string[]` |
+| `aliases` | string[] | alternate trigger names |
+| `execute(msg, args, client)` | function | handler — `args` is `string[]` |
 
 ---
 
@@ -402,7 +573,12 @@ client.login();
 ### welcome bot
 
 ```javascript
+require('dotenv').config();
+const { AsteriskClient } = require('@auth1ery/asterisk.js');
+
 const client = new AsteriskClient({ token: process.env.BOT_TOKEN });
+
+client.on('ready', () => console.log('welcome bot online'));
 
 client.on('userJoin', ({ username }) => {
   client.send('global', `hey ${username}, welcome to asterisk! 👋`);
@@ -416,15 +592,17 @@ client.login();
 ### moderation bot
 
 ```javascript
-const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
+require('dotenv').config();
+const { AsteriskClient, Command } = require('@auth1ery/asterisk.js');
 
+const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
 const BANNED_WORDS = ['badword1', 'badword2'];
 const NODE_ID = 'your-node-id';
 
 client.on('nodeMessage', msg => {
   if (BANNED_WORDS.some(w => msg.text.toLowerCase().includes(w))) {
     client.deleteMessage(NODE_ID, msg.id);
-    client.sendToNode(NODE_ID, msg.channel, `⚠️ message removed.`);
+    client.sendToNode(NODE_ID, msg.channel, '⚠️ message removed.');
   }
 });
 
@@ -445,6 +623,9 @@ client.login();
 ### poll bot
 
 ```javascript
+require('dotenv').config();
+const { AsteriskClient, Command } = require('@auth1ery/asterisk.js');
+
 const client = new AsteriskClient({ token: process.env.BOT_TOKEN, prefix: '!' });
 
 client.addCommand(new Command({
@@ -463,32 +644,15 @@ client.login();
 
 ---
 
-## bot tokens
-
-To create a bot account, go to your asterisk settings and navigate to **Developer > Bot Tokens**. Generate a token and keep it secret, treat it like a password.
-
-Store tokens in environment variables, never hardcode them:
-
-```javascript
-// .env
-BOT_TOKEN=your-token-here
-
-// bot.js
-require('dotenv').config();
-const client = new AsteriskClient({ token: process.env.BOT_TOKEN });
-```
-
----
-
 ## rate limits
 
-Bots share the same rate limit as regular users: **20 messages per minute** per account. Plan your bot accordingly, if it needs to respond to many events, consider queuing messages.
+Bots share the same rate limit as regular users: **20 messages per minute**. If your bot needs to handle bursts of messages, consider queuing replies with a small delay between them.
 
 ---
 
 ## notes
 
 - bots appear with a `[BOT]` badge in the user list
-- bots can only send DMs to users they are friends with
-- bots cannot own more than 2 nodes (same as regular users)
-- the asterisk.js package and bot token system requires the latest version of the asterisk backend
+- each asterisk account can have one bot (`yourname.bot`)
+- bots can only DM users they are friends with
+- bots cannot own more than 2 nodes (same limit as regular users)
