@@ -1,4 +1,4 @@
-### Self-host
+### Self-host instructions
 
 This assumes you have a linux machine avaliable, and with a debian or ubuntu based distro. Currently a debian/ubuntu based distro is supported.
 
